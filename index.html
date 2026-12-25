@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>LDRS Reunion - BhoneMyat & SuMyat</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+  body { background: #0a0a0a; display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow: hidden; color: #fff; }
+  
+  #game-container {
+    width: 100vw; max-width: 420px; height: 100vh; max-height: 750px;
+    background: #111; position: relative; overflow: hidden;
+    border: 1px solid #333; box-shadow: 0 0 25px rgba(255,255,255,0.08);
+  }
+  
+  #bg-layer {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background-size: cover; background-position: center;
+    opacity: 0.45; transition: background-image 0.5s ease;
+  }
+  
+  #sprite-layer {
+    position: absolute; bottom: 26%; left: 50%; transform: translateX(-50%);
+    height: 60%; max-width: 92%; object-fit: contain;
+    transition: opacity 0.3s ease;
+  }
+  
+  #chapter-badge {
+    position: absolute; top: 16px; left: 16px;
+    background: rgba(0,0,0,0.75); border: 1px solid #fff;
+    padding: 5px 12px; font-size: 12px; border-radius: 20px; letter-spacing: 1px; z-index: 5;
+  }
+
+  /* မီးပုံး (Sky Lantern) UI */
+  #lantern-overlay {
+    display: none;
+    position: absolute; top: 0; left: 0; width: 100%; height: 74%;
+    justify-content: center; align-items: center; flex-direction: column;
+    z-index: 8; pointer-events: none;
+  }
+  #sky-lantern {
+    width: 135px; height: 170px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 2px solid rgba(255, 255, 255, 0.7);
+    border-radius: 50px 50px 25px 25px;
+    display: flex; justify-content: center; align-items: center;
+    text-align: center; padding: 14px;
+    font-size: 13px; font-weight: bold; line-height: 1.5; color: #ddd;
+    transition: all 0.8s ease;
+  }
+  #sky-lantern.lit {
+    background: radial-gradient(circle at 50% 80%, #ffdf80, #ff8c1a 70%, #b33c00);
+    border-color: #ffe699;
+    color: #fff;
+    box-shadow: 0 0 35px rgba(255, 165, 0, 0.9), 0 0 65px rgba(255, 100, 0, 0.5);
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+  }
+  #sky-lantern.flying {
+    animation: floatUp 4.5s ease-in forwards;
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(0) scale(1); opacity: 1; }
+    100% { transform: translateY(-480px) scale(0.35); opacity: 0; }
+  }
+
+  /* Choices & Action Buttons */
+  #choices-box {
+    position: absolute; bottom: 28%; left: 50%; transform: translateX(-50%);
+    width: 90%; display: flex; flex-direction: column; gap: 10px;
+    z-index: 10;
+  }
+  .choice-btn {
+    background: rgba(15, 15, 15, 0.92);
+    color: #fff; border: 1.5px solid #fff;
+    padding: 12px 14px; border-radius: 8px;
+    font-size: 14px; font-weight: bold; cursor: pointer;
+    text-align: center; transition: 0.2s;
+  }
+  .choice-btn:active { background: #fff; color: #000; }
+  .action-btn {
+    background: #fff; color: #000; border: none;
+    padding: 12px 16px; border-radius: 8px;
+    font-size: 14px; font-weight: bold; cursor: pointer;
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+  }
+
+  /* Dialogue Box */
+  #dialogue-box {
+    position: absolute; bottom: 0; left: 0; width: 100%; height: 26%;
+    background: rgba(12, 12, 12, 0.95);
+    border-top: 2px solid #fff; padding: 16px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    z-index: 6;
+  }
+  #speaker-name { font-size: 14px; font-weight: bold; color: #bbb; margin-bottom: 6px; }
+  #dialogue-text { font-size: 15px; line-height: 1.55; color: #fff; flex-grow: 1; }
+  #next-btn {
+    align-self: flex-end; background: #fff; color: #000;
+    border: none; padding: 7px 18px; border-radius: 4px;
+    font-weight: bold; font-size: 13px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <div id="bg-layer"></div>
+  <img id="sprite-layer" src="" alt="" onerror="this.style.opacity=0">
+  <div id="chapter-badge">အခန်း 1</div>
+
+  <div id="lantern-overlay">
+    <div id="sky-lantern">ကို မင်းကို<br>တစ်နေ့<br>လက်ထပ်မှာ</div>
+  </div>
+
+  <div id="choices-box"></div>
+
+  <div id="dialogue-box">
+    <div>
+      <div id="speaker-name"></div>
+      <div id="dialogue-text"></div>
+    </div>
+    <button id="next-btn" onclick="nextScene()">ဆက်သွားမယ် ▶</button>
+  </div>
+</div>
+
+<!-- ဇာတ်လမ်းဖိုင် သီးသန့်ချိတ်ထားပါသည် -->
+<script src="story.js"></script>
+<script>
+  let currentIndex = 0;
+
+  function renderScene() {
+    const s = scenes[currentIndex];
+    document.getElementById("chapter-badge").innerText = `${s.chapter} / ${scenes.length}`;
+    document.getElementById("speaker-name").innerText = s.speaker;
+    document.getElementById("dialogue-text").innerText = s.text;
+    document.getElementById("bg-layer").style.backgroundImage = `url('${s.bg}')`;
+    
+    const spriteLayer = document.getElementById("sprite-layer");
+    spriteLayer.style.opacity = 1;
+    spriteLayer.src = s.sprite;
+
+    const choicesBox = document.getElementById("choices-box");
+    const nextBtn = document.getElementById("next-btn");
+    const lanternOverlay = document.getElementById("lantern-overlay");
+    const lantern = document.getElementById("sky-lantern");
+
+    choicesBox.innerHTML = "";
+    lanternOverlay.style.display = "none";
+    lantern.className = "";
+
+    // မီးပုံးလွှတ်တဲ့ အခန်း
+    if (s.action === "lantern") {
+      nextBtn.style.display = "none";
+      lanternOverlay.style.display = "flex";
+      
+      const lightBtn = document.createElement("button");
+      lightBtn.className = "action-btn";
+      lightBtn.innerText = "🔥 မီးညှိမယ်";
+      lightBtn.onclick = () => {
+        lantern.classList.add("lit");
+        document.getElementById("dialogue-text").innerText = "မီးပုံးလေး လင်းလာပြီ! 'ကို မင်းကို တစ်နေ့ လက်ထပ်မှာ' ဆိုတဲ့ စာသားလေး ထင်းနေတာပဲ။";
+        lightBtn.remove();
+
+        const releaseBtn = document.createElement("button");
+        releaseBtn.className = "action-btn";
+        releaseBtn.innerText = "✨ အတူတူ လွှတ်မယ်";
+        releaseBtn.onclick = () => {
+          lantern.classList.add("flying");
+          document.getElementById("dialogue-text").innerText = "နှစ်ယောက်သား လက်ချင်းတွဲရင်း ကောင်းကင်ယံထဲ လွင့်တက်သွားတဲ့ မီးပုံးလေးကို ငေးကြည့်နေမိကြသည်။";
+          releaseBtn.remove();
+          setTimeout(() => { nextBtn.style.display = "block"; }, 2000);
+        };
+        choicesBox.appendChild(releaseBtn);
+      };
+      choicesBox.appendChild(lightBtn);
+      return;
+    }
+
+    // ရွေးချယ်စရာ (Choices) ပါတဲ့ အခန်း
+    if (s.choices && s.choices.length > 0) {
+      nextBtn.style.display = "none";
+      s.choices.forEach(c => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.innerText = c.label;
+        btn.onclick = () => {
+          currentIndex = c.next;
+          renderScene();
+        };
+        choicesBox.appendChild(btn);
+      });
+    } else {
+      nextBtn.style.display = "block";
+    }
+  }
+
+  function nextScene() {
+    if (currentIndex < scenes.length - 1) {
+      currentIndex++;
+      renderScene();
+    } else {
+      document.getElementById("dialogue-text").innerText = "ဇာတ်လမ်း ပြီးဆုံးပါပြီ။";
+      document.getElementById("next-btn").style.display = "none";
+    }
+  }
+
+  renderScene();
+</script>
+</body>
+</html>
