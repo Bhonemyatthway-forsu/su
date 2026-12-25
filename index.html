@@ -100,6 +100,32 @@
     border: none; padding: 7px 18px; border-radius: 4px;
     font-weight: bold; font-size: 13px; cursor: pointer;
   }
+  #camera-frame {
+    display: none;
+    position: absolute; top: 8%; left: 8%; width: 84%; height: 58%;
+    border: 2px dashed rgba(255,255,255,0.85);
+    border-radius: 12px;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,0.45);
+    z-index: 9; pointer-events: none;
+  }
+  #camera-frame::before {
+    content: "● REC  [  +  ]";
+    position: absolute; top: 10px; left: 12px;
+    font-size: 12px; color: #ff4d4d; font-weight: bold; letter-spacing: 1px;
+  }
+  #flash-overlay {
+    display: none;
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: #fff; z-index: 20; opacity: 0; pointer-events: none;
+  }
+  .flash-active {
+    display: block !important;
+    animation: flashAnim 0.45s ease-out;
+  }
+  @keyframes flashAnim {
+    0% { opacity: 0.95; }
+    100% { opacity: 0; }
+  }
 </style>
 </head>
 <body>
@@ -112,7 +138,9 @@
   <div id="lantern-overlay">
     <div id="sky-lantern">ကို မင်းကို<br>တစ်နေ့<br>လက်ထပ်မှာ</div>
   </div>
-
+<div id="camera-frame"></div>
+<div id="flash-overlay"></div>
+ 
   <div id="choices-box"></div>
 
   <div id="dialogue-box">
@@ -174,6 +202,30 @@
         choicesBox.appendChild(releaseBtn);
       };
       choicesBox.appendChild(lightBtn);
+      return;
+    }
+    const cameraFrame = document.getElementById("camera-frame");
+    cameraFrame.style.display = "none";
+
+    // ကင်မရာနဲ့ ဓာတ်ပုံရိုက်တဲ့ အခန်း
+    if (s.action === "camera") {
+      nextBtn.style.display = "none";
+      cameraFrame.style.display = "block";
+      
+      const snapBtn = document.createElement("button");
+      snapBtn.className = "action-btn";
+      snapBtn.innerText = "📸 ဓာတ်ပုံရိုက်မယ်";
+      snapBtn.onclick = () => {
+        const flash = document.getElementById("flash-overlay");
+        flash.classList.remove("flash-active");
+        void flash.offsetWidth;
+        flash.classList.add("flash-active");
+        cameraFrame.style.display = "none";
+        snapBtn.remove();
+        document.getElementById("dialogue-text").innerText = "ချပ်! ဖလက်ရှ်မီးလေး လင်းသွားပြီး အမှတ်တရ ဓာတ်ပုံလေး ရိုက်လိုက်ပြီ!";
+        setTimeout(() => { nextBtn.style.display = "block"; }, 800);
+      };
+      choicesBox.appendChild(snapBtn);
       return;
     }
 
